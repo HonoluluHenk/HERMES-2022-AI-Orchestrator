@@ -1,0 +1,93 @@
+# Project agreement
+
+Agreed with the project owner on 2026-12-16.
+
+## Purpose
+
+Agent skills that help people run projects with HERMES 2022 project management. The model is OpenSpec: scripts report status and assemble instructions, the agent writes the documents, and each project can customize the workflow.
+
+**Users:** project managers, delivery teams and the owner. Other HERMES role holders will probably use the skills too.
+
+## Skills
+
+One Claude Code plugin with four skills in portable `SKILL.md` format, sharing one method index and one set of scripts. They are not split by phase; each loads the guide for the current phase.
+
+| Skill | Job |
+|---|---|
+| `hermes-explain` | Answer method questions with sources |
+| `hermes-draft` | Write project documents |
+| `hermes-check` | Check documents and readiness for a decision |
+| `hermes-run` | Set up and tailor a project, track its state, show what is next |
+
+## Method knowledge
+
+- `method/index.json`: facts extracted by script from HERMES online (names in four languages, relationships, minimum flags, templates, links).
+- `method/briefs.json`: explanations of at most 25 words, in our own words.
+- `method/glossary.json`: everyday terms mapped to HERMES entries.
+- `method/guides/`: concepts, roles, and one guide per phase.
+- `scripts/lookup.py` returns single entries, so the index never fills the agent's context.
+- Full-text search over the manual is built locally from the user's own PDF. An MCP server may wrap the same code later.
+
+## Project files
+
+Markdown is the master. Everything lives in the project's `docs/hermes/`:
+
+- `customization.yml`: what the project wants (configuration)
+- a state file: where the project stands (phase, roles, documents, decisions)
+- the project documents
+
+Real project data never enters this repository. Examples here are invented.
+
+## Customization
+
+`docs/hermes/customization.yml` holds configuration and custom prompts. It replaces the separate organisation folder discussed earlier. Templates and longer prompts can be files that it refers to. The approved format is shown in [`examples/customization.yml`](../examples/customization.yml).
+
+`format_version` is the version of the file format. It is a whole number that only increases when existing files would stop working. Scripts refuse a file with a missing or newer version, and offer to migrate an older one after showing the changes.
+
+The structure is defined by a JSON Schema, `schemas/customization.v1.schema.json`, which editors can use for completion and inline errors. `scripts/validate.py` applies the schema, then checks what a schema cannot express: unknown ids, missing files, duplicate keys and circular requirements.
+
+Customization may add and tighten. It cannot silently remove a HERMES minimum: that is a blocking finding which needs a recorded override. The limits are in `method/guides/concepts.md`.
+
+## Checks
+
+- Scripts alone decide what blocks: missing minimum documents, unfilled sections, missing or conflicting roles, contradictions in dates, costs, versions or names, and decisions without person and date.
+- Findings that need judgement come from the model. They are warnings and never block.
+- A named person can override a block, with a reason that goes into the decision log.
+- `--dry-run` reports the same findings, changes nothing and never blocks.
+
+## Decisions
+
+- The AI may decide reversible matters inside a document, such as structure. It marks them "(decided by AI)", and its proposals "(recommended by AI)", translated into the document's language.
+- Only people decide HERMES decision tasks, releases, milestones, acceptances, budget, contracts, role assignments and risk acceptance.
+- A recorded decision has person, role, date and evidence. The script checks that the person holds the responsible role. This is an audit trail, not a signature.
+- On confirmation, name and date replace the marker; the decision log keeps the AI origin. Unconfirmed markers stay visible in exports.
+- Missing facts are marked open, never invented.
+
+## Word
+
+- Export fills the official template. The user downloads the template ZIP, because the site's `robots.txt` blocks automated download.
+- Import lists comments, tracked changes and changed text, to accept or reject. Layout changes are ignored.
+
+## Language and technology
+
+- Skills in English, project documents in the project's language, German tested first.
+- Python, run through `uv`, on Windows, macOS and Linux. The lookup and index scripts need only the standard library; the validator needs `pyyaml` and `jsonschema`.
+
+## Copyright and licence
+
+- The owner considers the repository permitted, because HERMES is an open standard of the Swiss Federal Administration. Publication does not wait for a reply to `acceptance-letter.md`.
+- Manual text and official templates are not committed.
+- MIT for our own work, with a notice that HERMES belongs to the Swiss Confederation and that this is not an official product.
+
+## Milestones
+
+1. Method index (done)
+2. The test project's project initiation order, through all four skills
+3. Version 1: the complete initiation phase, accepted as usable by the project manager
+
+The approach (traditional or agile) of the test project is open. The study prepares it, and the project manager decides it after consulting the sponsor.
+
+## Open
+
+- German template ZIP
+- Names for sponsor, project manager and user representative

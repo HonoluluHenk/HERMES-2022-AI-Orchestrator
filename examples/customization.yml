@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../schemas/customization.v1.schema.json
+# docs/hermes/customization.yml
+# Invented example: a canton replaces its building permit software.
+
+format_version: 1            # version of this file format, not of your project or of HERMES
+
+project:
+  name: Neue Baubewilligungs-Software
+  language: de               # language of the project documents: de, fr, it or en
+
+# What the project uses. Leave scenario and approach empty until they are
+# decided in "decide on next steps".
+method:
+  edition: "2022"
+  scenario:                  # later, for example: it-adaptation
+  approach:                  # later: traditional or agile
+  add_modules: []            # on top of the scenario
+
+# Background given to every skill.
+context: |
+  Cantonal building department, about 40 users and 25 municipalities.
+  Finance approval is required above CHF 250'000.
+  Use "Gesuchstellende", not "Kunden".
+
+# Extra rules for single documents, keyed by HERMES outcome id.
+rules:
+  study:
+    - Compare at least three options, including "do nothing".
+    - Show costs over five years.
+  project-initiation-order:
+    - Keep it under five pages.
+
+# Custom prompts per use case. "all" always applies; the other keys are
+# outcome, task or phase ids. Text inline, or a file next to this one.
+prompts:
+  explain:
+    all: Assume readers are new to HERMES.
+  draft:
+    all: Write short sentences for readers without an IT background.
+    study:
+      file: prompts/study.md
+  check:
+    execution-order: Compare all costs with the project management plan.
+  run:
+    initiation: Remind me of the monthly committee meeting when planning dates.
+
+# Your own Word templates instead of the official ones.
+# templates:
+#   study: templates/studie-kanton.dotx
+
+# Documents your organization needs in addition to HERMES.
+outcomes:
+  architecture-board-approval:
+    names: {de: Freigabe Architekturboard}
+    phase: initiation
+    responsible: it-architect
+    requires: [study]                      # write this only after the study
+    blocks: [decide-on-execution-release]  # no release without it
+    instruction: One page with the board's decision, conditions and date.

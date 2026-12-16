@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HERMES skills: customization.yml, format version 1",
+  "type": "object",
+  "required": ["format_version"],
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {
+      "const": 1,
+      "description": "Version of this file format. Not the version of your project or of HERMES."
+    },
+    "project": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "language": {"enum": ["de", "fr", "it", "en"], "description": "Language of the project documents."}
+      }
+    },
+    "method": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "edition": {"const": "2022", "description": "HERMES edition, in quotes."},
+        "scenario": {
+          "description": "HERMES scenario id. Leave empty until decided in 'decide on next steps'.",
+          "oneOf": [{"type": "null"}, {"$ref": "#/$defs/id"}]
+        },
+        "approach": {
+          "enum": ["traditional", "agile", null],
+          "description": "Leave empty until decided in 'decide on next steps'."
+        },
+        "add_modules": {"$ref": "#/$defs/ids", "description": "Modules used in addition to the scenario."}
+      }
+    },
+    "context": {"type": ["string", "null"], "description": "Background given to every skill."},
+    "rules": {
+      "type": ["object", "null"],
+      "description": "Extra requirements per document, keyed by outcome id. Used when drafting and checking.",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}}
+    },
+    "prompts": {
+      "type": ["object", "null"],
+      "description": "Custom prompts per skill.",
+      "additionalProperties": false,
+      "properties": {
+        "explain": {"$ref": "#/$defs/prompts"},
+        "draft": {"$ref": "#/$defs/prompts"},
+        "check": {"$ref": "#/$defs/prompts"},
+        "run": {"$ref": "#/$defs/prompts"}
+      }
+    },
+    "templates": {
+      "type": ["object", "null"],
+      "description": "Own Word templates, keyed by outcome id. Paths are relative to this file.",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"type": "string", "pattern": "\\.(docx|dotx)$"}
+    },
+    "outcomes": {
+      "type": ["object", "null"],
+      "description": "Documents needed in addition to HERMES.",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/outcome"}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "text": {"type": "string", "minLength": 1},
+    "prompts": {
+      "type": ["object", "null"],
+      "description": "'all' always applies. Other keys are outcome, task or phase ids.",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "description": "Prompt text, or a file relative to this one.",
+        "oneOf": [
+          {"$ref": "#/$defs/text"},
+          {
+            "type": "object",
+            "required": ["file"],
+            "additionalProperties": false,
+            "properties": {"file": {"$ref": "#/$defs/text"}}
+          }
+        ]
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "required": ["names", "phase", "responsible"],
+      "additionalProperties": false,
+      "properties": {
+        "names": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"enum": ["de", "fr", "it", "en"]},
+          "additionalProperties": {"$ref": "#/$defs/text"}
+        },
+        "phase": {"enum": ["initiation", "concept", "implementation", "deployment", "execution", "closure"]},
+        "responsible": {"$ref": "#/$defs/id", "description": "Role id."},
+        "requires": {"$ref": "#/$defs/ids", "description": "Outcomes that must exist first."},
+        "blocks": {"$ref": "#/$defs/ids", "description": "Decision tasks that cannot be recorded without this document."},
+        "instruction": {"$ref": "#/$defs/text", "description": "What the agent should write."}
+      }
+    }
+  }
+}

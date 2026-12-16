@@ -1,0 +1,9 @@
+# HERMES source material (copyright Swiss Confederation): never commit
+/downloads/
+*.dotx
+
+# Local caches
+/.cache/
+__pycache__/
+*.pyc
+.venv/

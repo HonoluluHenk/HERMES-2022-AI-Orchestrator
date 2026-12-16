@@ -1,0 +1,297 @@
+[
+ {
+  "terms": [
+   "kickoff",
+   "kick-off",
+   "projektstart",
+   "start the project"
+  ],
+  "entries": [
+   "task/decide-on-project-initiation-release",
+   "outcome/project-initiation-order"
+  ]
+ },
+ {
+  "terms": [
+   "go-live",
+   "golive",
+   "going live",
+   "produktivsetzung",
+   "inbetriebnahme"
+  ],
+  "entries": [
+   "task/decide-on-launch-of-operation",
+   "outcome/launch-of-operation-milestone"
+  ]
+ },
+ {
+  "terms": [
+   "project charter",
+   "projektauftrag",
+   "mandate",
+   "projektmandat"
+  ],
+  "entries": [
+   "outcome/project-initiation-order",
+   "outcome/execution-order"
+  ]
+ },
+ {
+  "terms": [
+   "business case",
+   "options analysis",
+   "variantenvergleich",
+   "voranalyse",
+   "vorstudie",
+   "feasibility"
+  ],
+  "entries": [
+   "outcome/study"
+  ]
+ },
+ {
+  "terms": [
+   "gate",
+   "quality gate",
+   "stage gate",
+   "phase gate",
+   "phasenfreigabe"
+  ],
+  "entries": [
+   "outcome/milestones",
+   "task/decide-on-phase-release"
+  ]
+ },
+ {
+  "terms": [
+   "gdpr",
+   "dsg",
+   "ndsg",
+   "privacy",
+   "datenschutz",
+   "data protection",
+   "isds",
+   "isdp",
+   "security",
+   "informationssicherheit"
+  ],
+  "entries": [
+   "module/isdp",
+   "outcome/protection-needs-analysis",
+   "outcome/isdp-concept",
+   "role/isdp-manager"
+  ]
+ },
+ {
+  "terms": [
+   "schuban",
+   "schutzbedarf"
+  ],
+  "entries": [
+   "outcome/protection-needs-analysis"
+  ]
+ },
+ {
+  "terms": [
+   "rfp",
+   "tender",
+   "ausschreibung",
+   "simap",
+   "beschaffung",
+   "procurement",
+   "wto"
+  ],
+  "entries": [
+   "module/procurement",
+   "outcome/procurement-analysis",
+   "outcome/tender-documentation"
+  ]
+ },
+ {
+  "terms": [
+   "rfq",
+   "offertanfrage"
+  ],
+  "entries": [
+   "outcome/quote-request"
+  ]
+ },
+ {
+  "terms": [
+   "project owner",
+   "client",
+   "auftraggeber",
+   "sponsor"
+  ],
+  "entries": [
+   "role/project-sponsor"
+  ]
+ },
+ {
+  "terms": [
+   "product owner",
+   "po",
+   "scrum master",
+   "scrum",
+   "agile team",
+   "entwicklungsteam"
+  ],
+  "entries": [
+   "role/execution-organization",
+   "role/user-representative"
+  ]
+ },
+ {
+  "terms": [
+   "pmo",
+   "project office",
+   "projektbüro"
+  ],
+  "entries": [
+   "role/project-support"
+  ]
+ },
+ {
+  "terms": [
+   "steering committee",
+   "steerco",
+   "lenkungsausschuss",
+   "projektausschuss"
+  ],
+  "entries": [
+   "role/project-committee"
+  ]
+ },
+ {
+  "terms": [
+   "qrm",
+   "qa manager",
+   "risikomanager"
+  ],
+  "entries": [
+   "role/quality-and-risk-manager"
+  ]
+ },
+ {
+  "terms": [
+   "sprint",
+   "increment",
+   "iteration"
+  ],
+  "entries": [
+   "phase/execution",
+   "task/decide-on-release"
+  ]
+ },
+ {
+  "terms": [
+   "risk register",
+   "risikoliste",
+   "risiken"
+  ],
+  "entries": [
+   "task/manage-risks",
+   "outcome/project-management-plan",
+   "outcome/project-status-report"
+  ]
+ },
+ {
+  "terms": [
+   "decision log",
+   "entscheidungsliste",
+   "adr"
+  ],
+  "entries": [
+   "outcome/list-of-steering-project-decisions",
+   "outcome/list-of-management-project-decisions"
+  ]
+ },
+ {
+  "terms": [
+   "scope change",
+   "cr",
+   "änderungsantrag"
+  ],
+  "entries": [
+   "task/manage-changes",
+   "outcome/change-request"
+  ]
+ },
+ {
+  "terms": [
+   "uat",
+   "abnahme",
+   "sign-off"
+  ],
+  "entries": [
+   "task/decide-on-preliminary-acceptance",
+   "task/decide-on-acceptance",
+   "outcome/acceptance-report"
+  ]
+ },
+ {
+  "terms": [
+   "rollout",
+   "training",
+   "schulung",
+   "change management"
+  ],
+  "entries": [
+   "module/deployment-organization",
+   "outcome/deployment-concept"
+  ]
+ },
+ {
+  "terms": [
+   "retrospective",
+   "post-mortem",
+   "retro"
+  ],
+  "entries": [
+   "outcome/lessons-learned"
+  ]
+ },
+ {
+  "terms": [
+   "cancel",
+   "abort",
+   "abbruch",
+   "stop the project"
+  ],
+  "entries": [
+   "task/decide-on-project-discontinuation"
+  ]
+ },
+ {
+  "terms": [
+   "nfr",
+   "user stories",
+   "backlog",
+   "requirements",
+   "anforderungen"
+  ],
+  "entries": [
+   "outcome/solution-requirements"
+  ]
+ },
+ {
+  "terms": [
+   "sla"
+  ],
+  "entries": [
+   "outcome/service-level-agreement"
+  ]
+ },
+ {
+  "terms": [
+   "pmp",
+   "pma",
+   "project plan",
+   "projektplan",
+   "projekthandbuch"
+  ],
+  "entries": [
+   "outcome/project-management-plan"
+  ]
+ }
+]
