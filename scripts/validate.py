@@ -38,6 +38,10 @@ def _mapping(loader, node):
 
 
 Loader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
+# Keep dates as text, so that quoted and unquoted dates mean the same.
+Loader.yaml_implicit_resolvers = {
+    first: [r for r in resolvers if r[0] != "tag:yaml.org,2002:timestamp"]
+    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()}
 
 
 def check_version(data):
@@ -51,8 +55,8 @@ def check_version(data):
     return []
 
 
-def check_schema(data):
-    schema = json.loads((ROOT / "schemas" / f"customization.v{data['format_version']}.schema.json")
+def check_schema(data, kind):
+    schema = json.loads((ROOT / "schemas" / f"{kind}.v{data['format_version']}.schema.json")
                         .read_text(encoding="utf-8"))
     errors = sorted(Draft202012Validator(schema).iter_errors(data), key=lambda e: e.json_path)
     return [f"{e.json_path.removeprefix('$.')}: {e.message}" for e in errors]
@@ -84,6 +88,8 @@ def check_references(data, folder):
         known("method.add_modules", module, ids["module"], "module")
     for key in data.get("rules") or {}:
         known("rules", key, outcomes, "outcome")
+    for key in (data.get("checks") or {}).get("changed_after_approval") or {}:
+        known("checks.changed_after_approval", key, outcomes | {"all"}, "outcome")
     for key, path in (data.get("templates") or {}).items():
         known("templates", key, outcomes, "outcome")
         exists(f"templates.{key}", path)
@@ -112,12 +118,18 @@ def check_references(data, folder):
     return found
 
 
-def validate(path):
+def read(path, kind):
+    """Return (data, problems) after the version and schema checks for this kind of file."""
     try:
         data = yaml.load(path.read_text(encoding="utf-8"), Loader)
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
-        return [f"cannot read file: {error}"]
-    return check_version(data) or check_schema(data) or check_references(data, path.parent)
+        return None, [f"cannot read file: {error}"]
+    return data, check_version(data) or check_schema(data, kind)
+
+
+def validate(path):
+    data, found = read(path, "customization")
+    return found or check_references(data, path.parent)
 
 
 def main():

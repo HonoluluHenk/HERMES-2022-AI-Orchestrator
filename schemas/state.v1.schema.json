@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HERMES skills: state.yml, format version 1",
+  "description": "Written by scripts/state.py. Records what people did; the current phase is derived from the decisions.",
+  "type": "object",
+  "required": ["format_version", "roles", "documents", "decisions"],
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {"const": 1},
+    "roles": {
+      "type": "object",
+      "description": "Names per HERMES role id.",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/text"}}
+    },
+    "documents": {
+      "type": "object",
+      "description": "Documents per outcome id.",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["file", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {"$ref": "#/$defs/text", "description": "Relative to the state file."},
+          "status": {"enum": ["in-progress", "in-review", "approved"]},
+          "approved_by": {"$ref": "#/$defs/text"},
+          "approved_on": {"$ref": "#/$defs/date"},
+          "approved_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Detects changes after approval."}
+        },
+        "if": {"properties": {"status": {"const": "approved"}}},
+        "then": {"required": ["approved_by", "approved_on", "approved_hash"]}
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["task", "result", "by", "role", "date", "evidence"],
+        "additionalProperties": false,
+        "properties": {
+          "task": {"$ref": "#/$defs/id"},
+          "result": {"enum": ["approved", "rejected"]},
+          "by": {"$ref": "#/$defs/text"},
+          "role": {"$ref": "#/$defs/id"},
+          "date": {"$ref": "#/$defs/date"},
+          "evidence": {"$ref": "#/$defs/text", "description": "For example a link to the minutes or the signed document."},
+          "approach": {"enum": ["traditional", "agile"]},
+          "scenario": {"$ref": "#/$defs/id"},
+          "override": {
+            "type": "object",
+            "required": ["by", "reason", "findings"],
+            "additionalProperties": false,
+            "properties": {
+              "by": {"$ref": "#/$defs/text"},
+              "reason": {"$ref": "#/$defs/text"},
+              "findings": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "text": {"type": "string", "minLength": 1},
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+  }
+}

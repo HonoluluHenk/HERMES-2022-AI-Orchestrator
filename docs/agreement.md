@@ -33,7 +33,7 @@ One Claude Code plugin with four skills in portable `SKILL.md` format, sharing o
 Markdown is the master. Everything lives in the project's `docs/hermes/`:
 
 - `customization.yml`: what the project wants (configuration)
-- a state file: where the project stands (phase, roles, documents, decisions)
+- `state.yml`: where the project stands (roles, documents, decisions). Only `scripts/state.py` writes it. The current phase is derived from the decisions, so the two cannot disagree
 - the project documents
 
 Real project data never enters this repository. Examples here are invented.
@@ -51,6 +51,10 @@ Customization may add and tighten. It cannot silently remove a HERMES minimum: t
 ## Checks
 
 - Scripts alone decide what blocks: missing minimum documents, unfilled sections, missing or conflicting roles, contradictions in dates, costs, versions or names, and decisions without person and date.
+- Built so far: everything except the comparison of dates, costs and versions across documents.
+- If a document's text differs from what was approved, that blocks. `checks.changed_after_approval` in `customization.yml` can turn it into a warning, for all or for single documents.
+- Documents that depend on an event, such as a change request, only cause a warning when missing.
+- An override cannot lift errors that would make the record itself wrong: a decider without the responsible role, an impossible date, or a decision outside its phase.
 - Findings that need judgement come from the model. They are warnings and never block.
 - A named person can override a block, with a reason that goes into the decision log.
 - `--dry-run` reports the same findings, changes nothing and never blocks.
@@ -82,12 +86,12 @@ Customization may add and tighten. It cannot silently remove a HERMES minimum: t
 ## Milestones
 
 1. Method index (done)
-2. The test project's project initiation order, through all four skills
-3. Version 1: the complete initiation phase, accepted as usable by the project manager
+2. State file and status script (done)
+3. The test project's project initiation order, through all four skills
+4. Version 1: the complete initiation phase, accepted as usable by the project manager
 
 The approach (traditional or agile) of the test project is open. The study prepares it, and the project manager decides it after consulting the sponsor.
 
 ## Open
 
-- German template ZIP
 - Names for sponsor, project manager and user representative

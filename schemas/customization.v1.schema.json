@@ -51,6 +51,19 @@
         "run": {"$ref": "#/$defs/prompts"}
       }
     },
+    "checks": {
+      "type": ["object", "null"],
+      "description": "How strict the checks are.",
+      "additionalProperties": false,
+      "properties": {
+        "changed_after_approval": {
+          "type": ["object", "null"],
+          "description": "What happens if a document's text changes after approval. 'all' sets the default (block); outcome ids set exceptions.",
+          "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"enum": ["block", "warn"]}
+        }
+      }
+    },
     "templates": {
       "type": ["object", "null"],
       "description": "Own Word templates, keyed by outcome id. Paths are relative to this file.",

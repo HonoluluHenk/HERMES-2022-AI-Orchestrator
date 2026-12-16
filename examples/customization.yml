@@ -44,6 +44,14 @@ prompts:
   run:
     initiation: Remind me of the monthly committee meeting when planning dates.
 
+# What happens if a document changes after its approval: block or warn.
+# Without this section, every change blocks until the document is approved again.
+checks:
+  changed_after_approval:
+    all: block
+    stakeholder-list: warn                 # updated all the time
+    project-management-plan: warn
+
 # Your own Word templates instead of the official ones.
 # templates:
 #   study: templates/studie-kanton.dotx
