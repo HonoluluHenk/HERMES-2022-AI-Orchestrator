@@ -80,12 +80,14 @@ Customization may add and tighten. It cannot silently remove a HERMES minimum: t
 ## Word
 
 - Export fills the official template. The user downloads the template ZIP, because the site's `robots.txt` blocks automated download.
+- The Markdown file stays the master. Cover page and document log are filled from the recorded facts; an approval appears only while the text is unchanged. Open points and AI markers are highlighted. Help texts and examples of the template are left out.
+- An export never replaces a file that someone edited in Word, unless a person asks for it.
 - Import lists comments, tracked changes and changed text, to accept or reject. Layout changes are ignored.
 
 ## Language and technology
 
 - Skills in English, project documents in the project's language, German tested first.
-- Python, run through `uv`, on Windows, macOS and Linux. The lookup and index scripts need only the standard library; the validator needs `pyyaml` and `jsonschema`.
+- Python, run through `uv`, on Windows, macOS and Linux. The lookup and index scripts need only the standard library; the validator needs `pyyaml` and `jsonschema`, the Word export also `python-docx` and `markdown-it-py`.
 
 ## Copyright and licence
 

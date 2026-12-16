@@ -7,6 +7,11 @@ format_version: 1            # version of this file format, not of your project 
 project:
   name: Neue Baubewilligungs-Software
   language: de               # language of the project documents: de, fr, it or en
+  # Optional, for the cover page of Word exports:
+  # number: "2027-014"
+  # administrative_unit: Bau- und Verkehrsdepartement
+  # business_area: Bauamt
+  # internal_order: "4711"
 
 # What the project uses. Leave scenario and approach empty until they are
 # decided in "decide on next steps".

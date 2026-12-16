@@ -7,7 +7,7 @@ Agent skills for running projects with [HERMES 2022 project management](https://
 | Skill | Use it to |
 |---|---|
 | `hermes-run` | set up, take over and tailor a project, see what is next, record decisions |
-| `hermes-draft` | write project documents |
+| `hermes-draft` | write project documents and export them to Word |
 | `hermes-check` | review documents and readiness for a release |
 | `hermes-explain` | ask about the method |
 
@@ -27,14 +27,18 @@ Then open your project folder and ask, for example: "Set up a HERMES project her
 
 Everything is in your project's `docs/hermes/`: Markdown documents, `state.yml` (written by scripts) and `customization.yml` (yours to edit, see [the example](examples/customization.yml)).
 
+### Word files
+
+Documents are written in Markdown and exported to the official Word templates. The templates are not included here: download them from [hermes.admin.ch](https://www.hermes.admin.ch) in your project's language and put them, zipped or not, into `docs/hermes/templates/`. Then ask for the export, or run `uv run scripts/export.py <document>`.
+
 ## Status
 
-Early version. Document outlines exist for the project initiation order, its release checklist and the study. Word export and import are not built yet. See [the agreement](docs/agreement.md) for scope and decisions.
+Early version. Document outlines exist for the project initiation order, its release checklist and the study. Word export works with the official German and English templates; French and Italian are untested. Word import is not built yet. See [the agreement](docs/agreement.md) for scope and decisions.
 
 ## Development
 
 ```
-uv run --no-project --with pyyaml --with jsonschema python -m unittest discover tests
+uv run --no-project --with pyyaml --with jsonschema --with python-docx --with markdown-it-py python -m unittest discover tests
 python scripts/lookup.py check
 ```
 

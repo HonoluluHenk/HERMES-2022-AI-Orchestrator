@@ -1,6 +1,6 @@
 ---
 name: hermes-draft
-description: Drafts and revises HERMES 2022 project documents in Markdown under docs/hermes, such as a project initiation order (Projektinitialisierungsauftrag), study (Studie), execution order or release checklist. Use when someone wants a HERMES document written, filled in or updated.
+description: Drafts and revises HERMES 2022 project documents in Markdown under docs/hermes, and exports them to Word, such as a project initiation order (Projektinitialisierungsauftrag), study (Studie), execution order or release checklist. Use when someone wants a HERMES document written, filled in, updated or delivered as a Word file.
 ---
 
 # Draft a HERMES document
@@ -27,3 +27,13 @@ Scripts are in `scripts/`, two folders above this file; `<root>` below is that p
 5. **Reconcile.** Recalculate every total, and compare dates, amounts and names across sections and with the existing documents. Done when each figure that appears twice is the same, and `figures` matches the text.
 6. **Register.** Run `uv run <root>/scripts/state.py document <id> --status in-progress` and read its findings. Open points are expected; empty sections are yours to fix. A person moves the document to `in-review` or `approved`.
 7. **Report** briefly: the file, the open points with who can close them, and your marked recommendations.
+
+# Export to Word
+
+Run `uv run <root>/scripts/export.py <document>`. It fills the official template and takes cover page and document log from the front matter, `state.yml` and `customization.yml`. The Markdown file stays the master, so correct findings there and export again.
+
+- **Template not found:** pass on the link and the folder from the message. The user downloads it, because hermes.admin.ch does not allow automated downloads.
+- **Edited in Word** (exit code 1): the file holds someone's changes. Ask whether to bring them into the Markdown file first; `--force` is the user's choice, `--out` writes another file.
+- **Chapters of the template missing:** draft them, or state in the document why they do not apply.
+
+Report the file, the number of open points and the cover lines left out. `number`, `administrative_unit`, `business_area` and `internal_order` under `project` in `customization.yml` fill those lines. Mention that Word asks on opening whether to update fields: "Yes" adds the page numbers to the table of contents.

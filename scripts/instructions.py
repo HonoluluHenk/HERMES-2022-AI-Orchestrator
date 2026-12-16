@@ -61,21 +61,30 @@ def documents(project):
                      for k, d in project.state["documents"].items())
 
 
+def resolve(index, custom, item, kinds=("outcome", "task", "phase")):
+    """Return the id that an id, an official name or an everyday term stands for."""
+    if item in custom:
+        return item
+    keys = [k for k in index.find(item) if k.split("/")[0] in kinds]
+    if len(keys) != 1:
+        hint = f"; candidates: {', '.join(keys)}" if keys else ""
+        names = f"{', '.join(kinds[:-1])} or {kinds[-1]}" if len(kinds) > 1 else kinds[0]
+        raise state.Invalid(f"'{item}' does not name one {names}{hint}")
+    return keys[0] if len(kinds) > 1 else keys[0].split("/")[1]
+
+
 def build(use, item, folder):
     index = lookup.Index()
     project = state.Project(folder) if (folder / "state.yml").exists() else None
     custom = project.custom if project else {}
-    keys = [k for k in index.find(item) if k.split("/")[0] in ("outcome", "task", "phase")]
-    if item not in custom and len(keys) != 1:
-        hint = f"; candidates: {', '.join(keys)}" if keys else ""
-        raise state.Invalid(f"'{item}' does not name one outcome, task or phase{hint}")
-    stem = item if item in custom else keys[0].split("/")[1]
+    key = resolve(index, custom, item)
+    stem = key.split("/")[-1]
     parts = []
     if item in custom:
         parts.append(section("outcome", "\n".join(f"{k}: {v}" for k, v in custom[item].items())))
     else:
         parts.append(section("method", facts(
-            index, keys[0], project.lang if project else "en", project.modules() if project else None)))
+            index, key, project.lang if project else "en", project.modules() if project else None)))
     for folder_name, title in (("outlines", "outline"), ("guides/phases", "phase_guide")):
         file = METHOD / folder_name / f"{stem}.md"
         if file.exists():

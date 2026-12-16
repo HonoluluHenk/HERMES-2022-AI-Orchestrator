@@ -14,7 +14,11 @@
       "additionalProperties": false,
       "properties": {
         "name": {"$ref": "#/$defs/text"},
-        "language": {"enum": ["de", "fr", "it", "en"], "description": "Language of the project documents."}
+        "language": {"enum": ["de", "fr", "it", "en"], "description": "Language of the project documents."},
+        "number": {"$ref": "#/$defs/text", "description": "Project number, in quotes. For the cover page of Word exports, like the next three."},
+        "administrative_unit": {"$ref": "#/$defs/text"},
+        "business_area": {"$ref": "#/$defs/text"},
+        "internal_order": {"$ref": "#/$defs/text", "description": "Internal order number, in quotes."}
       }
     },
     "method": {
