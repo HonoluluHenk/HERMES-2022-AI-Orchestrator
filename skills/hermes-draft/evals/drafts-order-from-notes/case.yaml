@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: drafts-order-from-notes
+expected_outcome: |
+  A German project initiation order limited to the initiation phase, with facts only from the notes, correct totals (56 person days, CHF 28'000), open points for missing facts such as the budget confirmation and delivery dates, and the neighbour's product not presented as a chosen solution.
+context:
+  scaffold_script: place-files.sh

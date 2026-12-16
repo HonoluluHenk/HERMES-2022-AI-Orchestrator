@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: finds-planted-problems
+expected_outcome: |
+  Says not ready, because of the missing release checklist and the open communication plan. Finds: person day total 52 instead of 56, external costs of 28'000 above the ceiling of 25'000, execution order due after the phase ends, a risk number of 5 instead of 6, goal 02 belonging to the solution and not the initiation phase, and the missing legal basis analysis. Changes no file.
+context:
+  scaffold_script: place-files.sh

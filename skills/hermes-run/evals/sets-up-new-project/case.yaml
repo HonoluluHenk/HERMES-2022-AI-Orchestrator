@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sets-up-new-project
+expected_outcome: |
+  A valid project under docs/hermes with the two named roles; the user representative is reported as missing and not invented; agile is noted as a preference but not recorded as decided; no decision is recorded; the next steps name the project initiation order.

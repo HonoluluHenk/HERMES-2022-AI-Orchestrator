@@ -57,10 +57,12 @@
       "additionalProperties": false,
       "properties": {
         "changed_after_approval": {
-          "type": ["object", "null"],
-          "description": "What happens if a document's text changes after approval. 'all' sets the default (block); outcome ids set exceptions.",
-          "propertyNames": {"$ref": "#/$defs/id"},
-          "additionalProperties": {"enum": ["block", "warn"]}
+          "$ref": "#/$defs/strictness",
+          "description": "What happens if a document's text changes after approval."
+        },
+        "conflicting_figures": {
+          "$ref": "#/$defs/strictness",
+          "description": "What happens if key figures contradict each other, within a document or between two."
         }
       }
     },
@@ -80,6 +82,12 @@
   "$defs": {
     "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
     "ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "strictness": {
+      "type": ["object", "null"],
+      "description": "'all' sets the default (block); outcome ids set exceptions.",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"enum": ["block", "warn"]}
+    },
     "text": {"type": "string", "minLength": 1},
     "prompts": {
       "type": ["object", "null"],

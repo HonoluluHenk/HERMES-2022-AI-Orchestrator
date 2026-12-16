@@ -2,7 +2,7 @@
 
 - **Outcome-oriented:** a project is steered by its outcomes (documents, states, checklists, milestones). Tasks exist to produce outcomes; each task has one responsible role.
 - **Phases:** traditional projects run initiation, concept, implementation, deployment, closure. Agile projects run initiation, execution, closure. Initiation and closure are always managed traditionally. ([phases](https://www.hermes.admin.ch/en/project-management/phases.html))
-- **Approach:** traditional or agile, chosen per project in *decide on next steps*, from the study. A programme or portfolio cannot prescribe it.
+- **Approach:** traditional or agile, chosen per project in *decide on next steps*, from the study. A programme or portfolio cannot prescribe it. ([source](https://www.hermes.admin.ch/en/project-management/tasks/decide-on-next-steps.html))
 - **Module:** a reusable bundle of tasks and outcomes for one topic. ([modules](https://www.hermes.admin.ch/en/project-management/module.html))
 - **Scenario:** a preselected set of modules for a project type. Initiation and closure lie outside scenarios. ([scenarios](https://www.hermes.admin.ch/en/project-management/scenarios.html))
 - **Milestone:** reached by a formal decision, supported by a checklist. It works as a quality gate.

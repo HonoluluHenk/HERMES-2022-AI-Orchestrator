@@ -6,7 +6,7 @@
 """Track a HERMES project: show what is done, what is next and what blocks.
 
     uv run scripts/state.py init
-    uv run scripts/state.py status [--json]
+    uv run scripts/state.py status [--json] [--strict]
     uv run scripts/state.py role project-sponsor "Anna Muster"
     uv run scripts/state.py document study --status in-review
     uv run scripts/state.py document study --status approved --by "Anna Muster"
@@ -19,6 +19,7 @@ customization.yml, add roles and existing documents (Word and PDF too), then
 
 Works on docs/hermes/state.yml; use --dir for another folder. Every command that writes
 accepts --dry-run: it reports the same findings, changes nothing and exits with 0.
+'status' and 'decide' accept --strict: checks that customization.yml sets to 'warn' block.
 
 'decide' refuses to record an approval while something blocks it, unless a person
 overrides that with --override-by and --override-reason.
@@ -36,6 +37,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import figures  # noqa: E402
 import validate  # noqa: E402
 
 SPONSOR, MANAGER, USER = "project-sponsor", "project-management", "user-representative"
@@ -56,6 +58,13 @@ PHASES = {None: (INITIATION, "initiation"),
           "execution": (CLOSURE_RELEASE, "closure"),
           "closure": (CLOSURE, "closed"),
           "closed": (None, None)}
+# Usual order of the decisions within a phase, following the phase pages of HERMES online.
+ORDER = (INITIATION, NEXT_STEPS, EXECUTION,
+         "decide-on-product-concept", "decide-on-solution-architecture", "decide-on-isdp-concept",
+         "decide-on-call-for-tenders", "decide-on-contract-award",
+         "decide-on-preliminary-acceptance", "decide-on-acceptance-of-migration",
+         "decide-on-launch-of-operation", "decide-on-acceptance",
+         "decide-on-release", PHASE_RELEASE, CLOSURE_RELEASE, CLOSURE, STOP)
 OPTIONAL = {STOP, "decide-on-release"}  # never required to finish a phase
 LISTS = {"list-of-steering-project-decisions", "list-of-management-project-decisions"}  # = state.yml
 # (module, outcome) needed only if the event happens, so their absence is a warning, not a block.
@@ -99,8 +108,8 @@ def empty_sections(text):
 
 
 class Project:
-    def __init__(self, folder):
-        self.folder = folder
+    def __init__(self, folder, strict=False):
+        self.folder, self.strict = folder, strict
         self.file = folder / "state.yml"
         raw = json.loads((validate.ROOT / "method" / "index.json").read_text(encoding="utf-8"))
         self.entries, self.relations = raw["entries"], raw["relations"]
@@ -184,9 +193,39 @@ class Project:
                  if phase in r["phases"] and r["module"] in self.modules()
                  and self.entries[f"task/{r['task']}"].get("decision")}
         tasks = {t for t in tasks if t not in OPTIONAL and t != last and not self.approved(t)}
-        return sorted(tasks) + [last]
+        return sorted(tasks, key=ORDER.index) + [last]
 
     # --- findings ---------------------------------------------------------------------
+
+    def blocks(self, check, *items):
+        """Whether a configurable check blocks for these documents. One exception is enough to warn."""
+        rules = (self.config.get("checks") or {}).get(check) or {}
+        return self.strict or all(rules.get(i, rules.get("all", "block")) == "block" for i in items)
+
+    def text(self, item):
+        """Text of a registered Markdown document, or None."""
+        path = self.folder / self.state["documents"].get(item, {}).get("file", "")
+        return path.read_text(encoding="utf-8") if path.is_file() and is_markdown(path) else None
+
+    def figure_findings(self, item, text):
+        label = f"{self.name('outcome', item)} ({item})"
+        values, problems = figures.read(text)
+        block, warn = [f"{p}: {label}" for p in problems], []
+        (block if self.blocks("conflicting_figures", item) else warn).extend(
+            f"conflicting figures: {label}: {c}" for c in figures.contradictions(values))
+        for other in self.state["documents"]:
+            if other == item or (text_b := self.text(other)) is None:
+                continue
+            a, b = sorted((item, other))
+            target = block if self.blocks("conflicting_figures", item, other) else warn
+            for key, mine, theirs in figures.differences(values, figures.read(text_b)[0]):
+                in_a, in_b = (mine, theirs) if item == a else (theirs, mine)
+                target.append(f"conflicting figures: {key} is {in_a} in {a}, but {in_b} in {b}")
+        if missing := figures.not_in_body(text, values):
+            warn.append(f"key figures not found in the text: {label}: {', '.join(missing)}")
+        if item in figures.EXPECTED and not values:
+            warn.append(f"no key figures, so costs and dates are not compared: {label}")
+        return block, warn
 
     def role_findings(self):
         roles = self.state["roles"]
@@ -218,15 +257,17 @@ class Project:
         elif doc["status"] == "in-review" and must_be_approved:
             block.append(f"not approved yet: {label}")
         elif doc["status"] == "approved" and digest(path) != doc["approved_hash"]:
-            rule = (self.config.get("checks") or {}).get("changed_after_approval") or {}
-            strict = rule.get(item, rule.get("all", "block")) == "block"
-            (block if strict else warn).append(f"changed after approval: {label}")
+            (block if self.blocks("changed_after_approval", item) else warn).append(
+                f"changed after approval: {label}")
         if marks := OPEN.findall(text):
-            block.append(f"{len(marks)} open point(s): {label}: {marks[0]}")
+            block.append(f"{len(marks)} open point(s): {label}: {' '.join(marks)}")
         if sections := empty_sections(text):
             block.append(f"empty section(s): {label}: {', '.join(sections)}")
         if marks := AI_MARK.findall(text):
             warn.append(f"{len(marks)} unconfirmed AI marker(s): {label}")
+        if is_markdown(path):
+            more_block, more_warn = self.figure_findings(item, text)
+            block, warn = block + more_block, warn + more_warn
         return block, warn
 
     def needed(self, task):
@@ -272,7 +313,8 @@ class Project:
             b, w = self.document_findings(item, must_be_approved)
             block, warn = block + b, warn + w
         warn += [f"needed only if it applies: {self.name('outcome', e)} ({e})" for e in sorted(events)]
-        return block, warn
+        # A conflict between two documents is found from both sides; report it once.
+        return list(dict.fromkeys(block)), list(dict.fromkeys(warn))
 
     def initiation_gaps(self):
         """Minimum initiation documents that are not in order, as {outcome id: findings}.
@@ -428,7 +470,7 @@ def cmd_init(args):
 
 
 def cmd_status(args):
-    report = Project(args.dir).report()
+    report = Project(args.dir, args.strict).report()
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=1))
     else:
@@ -460,8 +502,10 @@ def cmd_role(args):
             del roles[args.role]
     elif name not in people:
         people.append(name)
-    print_findings(project.role_findings(), [])
-    return finish(project, args, f"{args.role}: {', '.join(people) or 'nobody'}")
+    code = finish(project, args, f"{args.role}: {', '.join(people) or 'nobody'}")
+    # Roles still to be filled are shown by 'status'; here only what is wrong with this entry.
+    print_findings([f for f in project.role_findings() if not f.startswith("role not filled")], [])
+    return code
 
 
 def cmd_document(args):
@@ -522,7 +566,7 @@ def cmd_adopt(args):
 
 
 def cmd_decide(args):
-    project = Project(args.dir)
+    project = Project(args.dir, args.strict)
     project.require("task", args.task)
     decision = {"task": args.task, "result": args.result, "by": args.by,
                 "role": project.responsible(args.task), "date": args.date, "evidence": args.evidence}
@@ -565,6 +609,7 @@ def main():
     sub.add_parser("init", parents=[writes]).set_defaults(run=cmd_init)
     p = sub.add_parser("status", parents=[common])
     p.add_argument("--json", action="store_true")
+    p.add_argument("--strict", action="store_true", help="configured warnings block")
     p.set_defaults(run=cmd_status)
     p = sub.add_parser("role", parents=[writes])
     p.add_argument("role")
@@ -591,6 +636,7 @@ def main():
     p.add_argument("--by", required=True)
     p.add_argument("--evidence", required=True, help="link to minutes, signed document or similar")
     p.add_argument("--date", default=today)
+    p.add_argument("--strict", action="store_true", help="configured warnings block")
     p.add_argument("--override-by")
     p.add_argument("--override-reason")
     p.set_defaults(run=cmd_decide)

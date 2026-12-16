@@ -293,5 +293,70 @@
   "entries": [
    "outcome/project-management-plan"
   ]
+ },
+ {
+  "terms": [
+   "vorgehensweise",
+   "approach",
+   "agil",
+   "agile",
+   "klassisch",
+   "traditional",
+   "hybrid",
+   "wasserfall",
+   "waterfall",
+   "vorgehen"
+  ],
+  "entries": [
+   "task/decide-on-next-steps",
+   "outcome/study",
+   "phase/execution"
+  ],
+  "note": "Approach (Vorgehensweise): traditional or agile, chosen per project in 'decide on next steps'. See method/guides/concepts.md."
+ },
+ {
+  "terms": [
+   "stammorganisation",
+   "core organization",
+   "organisation permanente",
+   "linie"
+  ],
+  "entries": [
+   "role/project-sponsor"
+  ],
+  "note": "Core organization (Stammorganisation): the sponsor's permanent organization. See method/guides/concepts.md."
+ },
+ {
+  "terms": [
+   "programm",
+   "program",
+   "programme",
+   "programmleiter",
+   "program manager"
+  ],
+  "entries": [],
+  "note": "Programme: groups several projects. Its effect on project roles is in method/guides/roles.md."
+ },
+ {
+  "terms": [
+   "vorgaben",
+   "rahmenbedingungen",
+   "constraints"
+  ],
+  "entries": [
+   "outcome/project-initiation-order",
+   "outcome/execution-order",
+   "outcome/project-management-plan"
+  ]
+ },
+ {
+  "terms": [
+   "tailoring",
+   "anpassung",
+   "skalierung",
+   "sizing"
+  ],
+  "entries": [],
+  "note": "Tailoring: what may be added or left out is in method/guides/concepts.md."
  }
 ]

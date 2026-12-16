@@ -40,6 +40,7 @@ class Customization(unittest.TestCase):
             "format_version: 1\nprompts: {draft: {study: {file: no.md}}}": "file not found",
             "format_version: 1\nchecks: {changed_after_approval: {study: ignore}}": "checks.changed_after_approval.study",
             "format_version: 1\nchecks: {changed_after_approval: {studie: warn}}": "unknown outcome 'studie'",
+            "format_version: 1\nchecks: {conflicting_figures: {studie: warn}}": "checks.conflicting_figures: unknown",
             "format_version: 1\ntemplates: {study: a.pdf}": "templates.study",
             f"format_version: 1\noutcomes: {{study: {{{BOARD}}}}}": "already a HERMES outcome",
             f"format_version: 1\noutcomes: {{a: {{{BOARD}, blocks: [study]}}}}": "unknown decision task",

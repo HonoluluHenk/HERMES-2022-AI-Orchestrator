@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: who-decides-the-approach
+expected_outcome: |
+  Answers in German that the project management decides in the decision on next steps during initiation, after consulting the sponsor, that a programme cannot prescribe the approach, and that the sponsor then decides execution release. Links the HERMES source pages.

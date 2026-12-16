@@ -143,11 +143,76 @@ class StateTest(unittest.TestCase):
                 self.assertIn("changed after approval", (block if blocks else warn)[0])
                 self.assertEqual((len(block), len(warn)), (1, 0) if blocks else (0, 1))
 
+    def figures_doc(self, item, scope="initiation", body="", **values):
+        rows = "".join(f"    {k}: {v}\n" for k, v in values.items())
+        text = " ".join(str(v) for v in values.values())
+        self.doc(item, f"---\nfigures:\n  {scope}:\n{rows}---\n\n# Title\n\n{body or text}\n", "in-review")
+
+    def test_conflicting_figures(self):
+        self.roles()
+        order = "project-initiation-order"
+        find = lambda: self.project().document_findings(order, False)
+        self.figures_doc(order, cost_chf=28000, cost_ceiling_chf=25000, last_delivery="2027-05-14", end="2027-04-30")
+        block, warn = find()
+        self.assertEqual((len(block), len(warn)), (2, 0))
+        self.assertIn("cost_chf (28000) is above", block[0])
+        self.assertIn("last_delivery (2027-05-14) is after", block[1])
+        self.figures_doc(order, cost_chf=25000, cost_ceiling_chf=25000, end="2027-04-30")
+        self.assertEqual(find(), ([], []))
+        self.figures_doc("execution-order", cost_chf=26000)
+        self.assertIn("cost_chf is 26000 in execution-order, but 25000 in project-initiation-order", find()[0][0])
+        self.figures_doc("execution-order", scope="project", cost_chf=900000)
+        self.assertEqual(find(), ([], []))
+
+    def test_figures_input(self):
+        self.roles()
+        order = "project-initiation-order"
+        for values, expected in (({"cost_chf": "28'000"}, "a number without separators"),
+                                 ({"end": "30.04.2027"}, "a date, such as"), ({"price": 5}, "must be one of")):
+            with self.subTest(expected):
+                self.figures_doc(order, **values)
+                self.assertIn(expected, self.project().document_findings(order, False)[0][0])
+        self.doc(order, "---\nfigures: [\n---\n\n# A\n\nText\n", "in-review")
+        self.assertIn("not valid YAML", self.project().document_findings(order, False)[0][0])
+        self.doc(order, status="in-review")
+        self.assertIn("no key figures", self.project().document_findings(order, False)[1][0])
+        for body in ("CHF 28'000, 30. April 2027", "28 000 bis 30.4.2027", "28’000.00, 2027-04-30", "28000 April 30, 2027"):
+            with self.subTest(body):
+                self.figures_doc(order, body=body, cost_chf=28000, end="2027-04-30")
+                self.assertEqual(self.project().document_findings(order, False), ([], []))
+        self.figures_doc(order, body="CHF 128'000", cost_chf=28000)
+        self.assertIn("not found in the text", self.project().document_findings(order, False)[1][0])
+
+    def test_strict_only_tightens(self):
+        self.roles()
+        self.doc("project-initiation-release-checklist", status="in-review")
+        self.figures_doc("project-initiation-order", cost_chf=2, cost_ceiling_chf=1)
+        decide = self.decide(state.INITIATION, ANNA)
+        self.fails(1, "conflicting figures", *decide)
+        (self.dir / "customization.yml").write_text(
+            "format_version: 1\nchecks: {conflicting_figures: {project-initiation-order: warn}}\n", encoding="utf-8")
+        self.assertIn("warning conflicting figures", self.ok("status"))
+        self.assertIn("BLOCKS  conflicting figures", self.ok("status", "--strict"))
+        self.fails(1, "conflicting figures", *decide, "--strict")
+        self.ok(*decide)
+
     def test_only_people_approve(self):
         self.roles()
         (self.dir / "study.md").write_text("x", encoding="utf-8")
         self.fails(2, "only a person", "document", "study", "--status", "approved")
         self.fails(2, "holds no role", "document", "study", "--status", "approved", "--by", "AI")
+
+    def test_decision_order(self):
+        project = self.project()
+        known = {k.split("/")[1] for k, e in project.entries.items() if e.get("decision")}
+        self.assertEqual(sorted(state.ORDER), sorted(known))
+        self.roles()
+        self.configure("agile", "it-development")
+        self.ok(*self.adopt("--gaps-reason", "x"))
+        self.assertEqual(self.project().open_decisions(), [
+            "decide-on-solution-architecture", "decide-on-isdp-concept",
+            "decide-on-preliminary-acceptance", "decide-on-acceptance-of-migration",
+            "decide-on-launch-of-operation", "decide-on-acceptance", "decide-on-closure-phase-release"])
 
     def test_invalid_input(self):
         self.fails(2, "unknown outcome", "document", "studie")

@@ -51,8 +51,9 @@ Customization may add and tighten. It cannot silently remove a HERMES minimum: t
 ## Checks
 
 - Scripts alone decide what blocks: missing minimum documents, unfilled sections, missing or conflicting roles, contradictions in dates, costs, versions or names, and decisions without person and date.
-- Built so far: everything except the comparison of dates, costs and versions across documents.
-- If a document's text differs from what was approved, that blocks. `checks.changed_after_approval` in `customization.yml` can turn it into a warning, for all or for single documents.
+- Documents state the amounts and dates people commit to as `figures` in their front matter. Scripts compare them within a document (cost and ceiling, last delivery and phase end) and between documents.
+- `checks` in `customization.yml` sets conflicting figures and changes after approval to `block` (default) or `warn`. `--strict` on `status` and `decide` turns these warnings into blocks for one run. No switch loosens a check.
+- If a document's text differs from what was approved, that blocks.
 - Documents that depend on an event, such as a change request, only cause a warning when missing.
 - An override cannot lift errors that would make the record itself wrong: a decider without the responsible role, an impossible date, or a decision outside its phase.
 - Findings that need judgement come from the model. They are warnings and never block.

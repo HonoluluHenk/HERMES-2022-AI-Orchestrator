@@ -1,0 +1,10 @@
+format_version: 1
+roles:
+  project-sponsor:
+  - Anna Muster
+  project-management:
+  - Beat Beispiel
+  user-representative:
+  - Cora Test
+documents: {}
+decisions: []

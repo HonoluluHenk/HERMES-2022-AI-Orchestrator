@@ -44,10 +44,12 @@ prompts:
   run:
     initiation: Remind me of the monthly committee meeting when planning dates.
 
-# What happens if a document changes after its approval: block or warn.
-# Without this section, every change blocks until the document is approved again.
+# How strict the checks are: block or warn. Without this section, both block.
+# "state.py ... --strict" turns every warn below into block for one run.
 checks:
-  changed_after_approval:
+  conflicting_figures:                     # costs, effort and dates that contradict each other
+    project-status-report: warn            # may report newer figures than the plan
+  changed_after_approval:                  # blocks until the document is approved again
     all: block
     stakeholder-list: warn                 # updated all the time
     project-management-plan: warn

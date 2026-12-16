@@ -88,8 +88,9 @@ def check_references(data, folder):
         known("method.add_modules", module, ids["module"], "module")
     for key in data.get("rules") or {}:
         known("rules", key, outcomes, "outcome")
-    for key in (data.get("checks") or {}).get("changed_after_approval") or {}:
-        known("checks.changed_after_approval", key, outcomes | {"all"}, "outcome")
+    for check, rules in (data.get("checks") or {}).items():
+        for key in rules or {}:
+            known(f"checks.{check}", key, outcomes | {"all"}, "outcome")
     for key, path in (data.get("templates") or {}).items():
         known("templates", key, outcomes, "outcome")
         exists(f"templates.{key}", path)

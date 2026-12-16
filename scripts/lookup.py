@@ -11,6 +11,7 @@ Add --lang de|fr|it|en for names and links (default en), --json for raw data.
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -38,6 +39,10 @@ class Index:
                 if q in (k, k.split("/")[1]) or q in (n.lower() for n in e["names"].values())]
         return hits or [k for g in self.glossary if q in g["terms"] for k in g["entries"]]
 
+    def notes(self, query):
+        """Glossary explanations of terms that are no HERMES entry themselves."""
+        return [g["note"] for g in self.glossary if "note" in g and query.strip().lower() in g["terms"]]
+
     def search(self, query):
         q = query.strip().lower()
         hits = self.find(query)
@@ -56,16 +61,27 @@ class Index:
         return []
 
 
-def relation_line(ix, r, lang):
+def relation_lines(ix, relations, lang, subject=""):
+    """One line per task and outcome. Repetitions across modules are merged, and what the
+    subject itself already says (its own name) is left out."""
     names = lambda kind, ids: ", ".join(ix.name(f"{kind}/{i}", lang) for i in ids)
-    outcome = ix.entries[f"outcome/{r['outcome']}"]
-    flag = " [minimum required]" if outcome.get("minimum_required") else ""
-    return (f"- {names('task', [r['task']])} -> {names('outcome', [r['outcome']])}{flag}"
-            f" | module: {names('module', [r['module']])} | phases: {names('phase', r['phases'])}"
-            f" | responsible: {names('role', r['responsible'])} | involved: {names('role', r['involved'])}")
+    merged = {}
+    for r in relations:
+        line = merged.setdefault((r["task"], r["outcome"]), {k: [] for k in ("module", "phases", "responsible", "involved")})
+        for field, values in (("module", [r["module"]]), *((f, r[f]) for f in ("phases", "responsible", "involved"))):
+            line[field] += [v for v in values if v not in line[field]]
+    for (task, outcome), line in merged.items():
+        flag = " [minimum required]" if ix.entries[f"outcome/{outcome}"].get("minimum_required") else ""
+        involved = [i for i in line["involved"] if i not in line["responsible"]]
+        parts = [f"- {names('task', [task])} -> {names('outcome', [outcome])} ({outcome}){flag}",
+                 "" if subject.startswith("module/") else f"module: {names('module', line['module'])}",
+                 "" if subject.startswith("phase/") else f"phases: {names('phase', line['phases'])}",
+                 f"responsible: {names('role', line['responsible'])}",
+                 f"involved: {names('role', involved)}" if involved else ""]
+        yield " | ".join(p for p in parts if p)
 
 
-def show(ix, key, lang):
+def show(ix, key, lang, modules=None):
     e = ix.entries[key]
     print(f"# {e['names'][lang]} ({key})\n{ix.briefs[key]}")
     print("names: " + " | ".join(f"{l}: {n}" for l, n in e["names"].items()))
@@ -75,10 +91,17 @@ def show(ix, key, lang):
             value = e[field]
             print(f"{field}: {', '.join(value) if isinstance(value, list) else value}")
     print("source:", e["links"][lang])
-    rel = ix.related(key)
+    rel = [r for r in ix.related(key) if not modules or r["module"] in modules or not key.startswith("phase/")]
+    if key.startswith("phase/"):  # long: keep to what every project needs; 'phase' prints all
+        rel = [r for r in rel if ix.entries[f"outcome/{r['outcome']}"].get("minimum_required")]
+    title = "relations, minimum required only:" if key.startswith("phase/") else "relations:"
+    if key.startswith("role/"):  # leading roles are involved in nearly everything
+        leads = [r for r in rel if key.split("/")[1] in r["responsible"]]
+        title = f"responsible for (also involved in {len(rel) - len(leads)} others):" if leads else "involved in:"
+        rel = leads or rel
     if rel:
-        print("relations:")
-        print("\n".join(relation_line(ix, r, lang) for r in rel))
+        print(title)
+        print("\n".join(relation_lines(ix, rel, lang, key)))
 
 
 def check(ix):
@@ -102,6 +125,7 @@ def main():
         p.add_argument("query", nargs="+")
         if cmd == "phase":
             p.add_argument("--modules", help="comma-separated module ids")
+            p.add_argument("--minimum", action="store_true", help="only minimum required documents")
     sub.add_parser("check")
     args = ap.parse_args()
     ix = Index()
@@ -115,7 +139,10 @@ def main():
     keys = ix.search(query) if args.cmd == "search" else ix.find(query)
     if args.cmd == "phase":
         keys = [k for k in keys if k.startswith("phase/")]
-    if not keys:
+    if args.cmd == "search":
+        for note in ix.notes(query):
+            print(note)
+    if not keys and not (args.cmd == "search" and ix.notes(query)):
         print(f"nothing found for '{query}'", file=sys.stderr)
         return 1
 
@@ -128,11 +155,13 @@ def main():
                 print(f"unknown modules: {', '.join(sorted(unknown))}", file=sys.stderr)
                 return 1
             rel = [r for r in rel if r["module"] in wanted]
+        if args.minimum:
+            rel = [r for r in rel if ix.entries[f"outcome/{r['outcome']}"].get("minimum_required")]
         if args.json:
             print(json.dumps(rel, ensure_ascii=False, indent=1))
         else:
             print(f"# {ix.name(keys[0], args.lang)}\n{ix.briefs[keys[0]]}")
-            print("\n".join(relation_line(ix, r, args.lang) for r in rel))
+            print("\n".join(relation_lines(ix, rel, args.lang, keys[0])))
     elif args.json:
         print(json.dumps([{"id": k, "brief": ix.briefs[k], **ix.entries[k],
                            **({"relations": ix.related(k)} if args.cmd == "show" else {})}
@@ -149,4 +178,10 @@ def main():
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to a legacy code page
-    sys.exit(main())
+    try:
+        code = main()
+        sys.stdout.flush()
+    except BrokenPipeError:  # output cut short, for example by 'head'
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        code = 0
+    sys.exit(code)
