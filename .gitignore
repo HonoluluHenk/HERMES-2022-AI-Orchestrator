@@ -7,3 +7,6 @@
 __pycache__/
 *.pyc
 .venv/
+
+# Personal files of each developer, never published
+/developer-local-settings/

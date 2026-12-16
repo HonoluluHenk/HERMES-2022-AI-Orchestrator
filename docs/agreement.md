@@ -89,7 +89,7 @@ Customization may add and tighten. It cannot silently remove a HERMES minimum: t
 
 ## Copyright and licence
 
-- The owner considers the repository permitted, because HERMES is an open standard of the Swiss Federal Administration. Publication does not wait for a reply to `acceptance-letter.md`.
+- The owner considers the repository permitted, because HERMES is an open standard of the Swiss Federal Administration. Publication does not wait for a reply to the letter asking the administration for consent (kept outside the repository).
 - Manual text and official templates are not committed.
 - MIT for our own work, with a notice that HERMES belongs to the Swiss Confederation and that this is not an official product.
 
