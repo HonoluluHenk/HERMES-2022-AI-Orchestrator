@@ -12,6 +12,11 @@
     uv run scripts/state.py document study --status approved --by "Anna Muster"
     uv run scripts/state.py decide decide-on-next-steps --by "Beat Beispiel" --evidence minutes.md
 
+If the initiation phase was already done elsewhere: run 'init', set approach and scenario in
+customization.yml, add roles and existing documents (Word and PDF too), then
+    uv run scripts/state.py adopt --released-by "Anna Muster" --released-on 2026-11-02 \\
+        --evidence execution-order.pdf --by "Beat Beispiel" [--gaps-reason "..."]
+
 Works on docs/hermes/state.yml; use --dir for another folder. Every command that writes
 accepts --dry-run: it reports the same findings, changes nothing and exits with 0.
 
@@ -42,6 +47,15 @@ INITIATION, NEXT_STEPS, EXECUTION = (
 PHASE_RELEASE, CLOSURE_RELEASE, CLOSURE, STOP = (
     "decide-on-phase-release", "decide-on-closure-phase-release",
     "decide-on-project-closure", "decide-on-project-discontinuation")
+# The whole life cycle: phase -> (decision that ends it, next phase).
+PHASES = {None: (INITIATION, "initiation"),
+          "initiation": (EXECUTION, {"traditional": "concept", "agile": "execution"}),
+          "concept": (PHASE_RELEASE, "implementation"),
+          "implementation": (PHASE_RELEASE, "deployment"),
+          "deployment": (CLOSURE_RELEASE, "closure"),
+          "execution": (CLOSURE_RELEASE, "closure"),
+          "closure": (CLOSURE, "closed"),
+          "closed": (None, None)}
 OPTIONAL = {STOP, "decide-on-release"}  # never required to finish a phase
 LISTS = {"list-of-steering-project-decisions", "list-of-management-project-decisions"}  # = state.yml
 # (module, outcome) needed only if the event happens, so their absence is a warning, not a block.
@@ -57,12 +71,14 @@ class Invalid(Exception):
     """Input or files that cannot be processed. Cannot be overridden."""
 
 
-def read_document(path):
-    return path.read_text(encoding="utf-8")  # normalizes line endings, so hashes match on all systems
+def is_markdown(path):
+    return path.suffix.lower() == ".md"
 
 
 def digest(path):
-    return hashlib.sha256(read_document(path).encode("utf-8")).hexdigest()
+    """Hash of the content. Markdown line endings are normalized, so hashes match on all systems."""
+    data = path.read_text(encoding="utf-8").encode("utf-8") if is_markdown(path) else path.read_bytes()
+    return hashlib.sha256(data).hexdigest()
 
 
 def empty_sections(text):
@@ -101,7 +117,9 @@ class Project:
         self.lang = (self.config.get("project") or {}).get("language") or "en"
         self.method = self.config.get("method") or {}
         self.custom = self.config.get("outcomes") or {}
+        self.baseline = self.state.get("baseline") or {}
         for kind, ids in (("role", self.state["roles"]), ("outcome", self.state["documents"]),
+                          ("outcome", self.baseline.get("gaps", {}).get("documents", [])),
                           ("task", [d["task"] for d in self.state["decisions"]])):
             for item in ids:
                 self.require(kind, item)
@@ -134,27 +152,28 @@ class Project:
     def approved(self, task):
         return [d for d in self.state["decisions"] if d["task"] == task and d["result"] == "approved"]
 
-    def approach(self):
-        """The approach that was decided, not the one currently configured."""
+    def chosen(self):
+        """Where approach and scenario were decided: on next steps, or before the takeover."""
         taken = self.approved(NEXT_STEPS)
-        return taken[-1].get("approach") if taken else None
+        return taken[-1] if taken else self.baseline
 
     def phase(self):
         """Current phase id, None before the project exists, or 'closed'."""
-        if self.approved(CLOSURE) or self.approved(STOP):
-            return "closed"
-        if self.approved(CLOSURE_RELEASE):
-            return "closure"
-        if self.approved(EXECUTION):
-            if self.approach() == "agile":
-                return "execution"
-            return ("concept", "implementation", "deployment")[min(len(self.approved(PHASE_RELEASE)), 2)]
-        return "initiation" if self.approved(INITIATION) else None
+        phase = self.baseline.get("phase")
+        for decision in self.state["decisions"]:
+            if decision["result"] != "approved":
+                continue
+            if decision["task"] == STOP:
+                return "closed"
+            ending, following = PHASES[phase]
+            if decision["task"] == ending:
+                if isinstance(following, dict) and "approach" not in self.chosen():
+                    raise Invalid("state.yml: execution was released without a decided approach")
+                phase = following[self.chosen()["approach"]] if isinstance(following, dict) else following
+        return phase
 
     def ending(self, phase):
-        return {None: INITIATION, "initiation": EXECUTION, "concept": PHASE_RELEASE,
-                "implementation": PHASE_RELEASE, "deployment": CLOSURE_RELEASE,
-                "execution": CLOSURE_RELEASE, "closure": CLOSURE}.get(phase)
+        return PHASES[phase][0]
 
     def open_decisions(self):
         """Decision tasks still to take in this phase; the one that ends the phase comes last."""
@@ -187,8 +206,12 @@ class Project:
         path = self.folder / doc["file"]
         if not path.is_file():
             return [f"file not found: {label}: {doc['file']}"], []
-        text, block, warn = read_document(path), [], []
-        if not text.strip():
+        text, block, warn = "", [], []
+        if is_markdown(path):
+            text = path.read_text(encoding="utf-8")
+        else:
+            warn.append(f"content not checked, not a Markdown file: {label}")
+        if not (text.strip() if is_markdown(path) else path.stat().st_size):
             block.append(f"empty: {label}")
         if doc["status"] == "in-progress":
             block.append(f"still in progress: {label}")
@@ -239,17 +262,35 @@ class Project:
             if not self.method.get("scenario") and not self.method.get("add_modules"):
                 block.append("scenario not set: method.scenario in customization.yml"
                              " (or add_modules for a custom scenario)")
-        taken = self.approved(NEXT_STEPS)
-        for field in ("approach", "scenario") if taken else ():
-            if taken[-1].get(field) != self.method.get(field):
+        chosen = self.chosen()
+        for field in ("approach", "scenario") if chosen else ():
+            if chosen.get(field) != self.method.get(field):
                 block.append(f"{field} in customization.yml ({self.method.get(field)}) differs from"
-                             f" the decision on next steps ({taken[-1].get(field)})")
+                             f" what was decided ({chosen.get(field)})")
         docs, events = self.needed(task)
         for item, must_be_approved in sorted(docs.items()):
             b, w = self.document_findings(item, must_be_approved)
             block, warn = block + b, warn + w
         warn += [f"needed only if it applies: {self.name('outcome', e)} ({e})" for e in sorted(events)]
         return block, warn
+
+    def initiation_gaps(self):
+        """Minimum initiation documents that are not in order, as {outcome id: findings}.
+
+        Checklists are left out: the decisions they supported have already been taken.
+        """
+        docs = {r["outcome"] for r in self.relations
+                if "initiation" in r["phases"] and r["module"] in self.modules() and self.minimum(r)
+                and self.entries[f"outcome/{r['outcome']}"]["category"] == "document"} - LISTS
+        docs |= {k for k, o in self.custom.items()
+                 if {INITIATION, NEXT_STEPS, EXECUTION} & set(o.get("blocks") or [])}
+        found = {d: self.document_findings(d, True)[0] for d in sorted(docs)}
+        return {d: block for d, block in found.items() if block}
+
+    def open_gaps(self):
+        """Gaps accepted at takeover that still exist."""
+        accepted = self.baseline.get("gaps", {}).get("documents", [])
+        return [text for d in accepted for text in self.document_findings(d, True)[0]]
 
     def check_decision(self, decision):
         """Errors that no override can lift: they would make the record itself wrong."""
@@ -265,10 +306,14 @@ class Project:
             raise Invalid(f"{task} belongs to a module this project does not use")
         if task == NEXT_STEPS and self.approved(task):
             raise Invalid("the decision on next steps is already approved")
+        if task == EXECUTION and decision["result"] == "approved" and not self.chosen():
+            raise Invalid("next steps must be decided first: they set the approach, and so the next phase")
         if decision["by"] not in self.state["roles"].get(decision["role"], []):
             raise Invalid(f"{decision['by']} does not hold the responsible role: {decision['role']}")
         check_date(decision["date"])
         earlier = [d["date"] for d in self.state["decisions"]]
+        if self.baseline:
+            earlier.append(self.baseline["released_on"])
         if earlier and decision["date"] < max(earlier):
             raise Invalid(f"date {decision['date']} is before the latest recorded decision ({max(earlier)})")
 
@@ -294,8 +339,9 @@ class Project:
                      if self.state["documents"].get(r, {}).get("status") != "approved"]
             if waits:
                 doc["waits_for"] = waits
-        return {"phase": phase or "not started", "approach": self.approach(),
-                "scenario": self.method.get("scenario"), "modules": sorted(self.modules()),
+        return {"phase": phase or "not started", "approach": self.chosen().get("approach"),
+                "scenario": self.method.get("scenario"), "baseline": self.baseline or None,
+                "open_gaps": self.open_gaps(), "modules": sorted(self.modules()),
                 "roles": self.state["roles"], "documents": documents,
                 "decisions_taken": self.state["decisions"], "open_decisions": decisions}
 
@@ -333,6 +379,13 @@ def print_findings(block, warn):
 def print_status(report):
     print(f"Phase: {report['phase']} | approach: {report['approach'] or 'not decided'}"
           f" | scenario: {report['scenario'] or 'not set'}")
+    if base := report["baseline"]:
+        print(f"Taken over after initiation; execution released by {base['released_by']}"
+              f" on {base['released_on']} ({base['evidence']})")
+    if report["open_gaps"]:
+        print(f"\nGaps from initiation, accepted by {base['recorded_by']}: {base['gaps']['reason']}")
+        for text in report["open_gaps"]:
+            print(f"  gap     {text}")
     print("\nRoles")
     for role, people in report["roles"].items():
         print(f"  {role}: {', '.join(people)}")
@@ -439,6 +492,35 @@ def cmd_document(args):
     return finish(project, args, f"{args.id}: {new['status']} ({new['file']})")
 
 
+def cmd_adopt(args):
+    project = Project(args.dir)
+    if project.baseline or project.state["decisions"]:
+        raise Invalid("takeover is only possible before any decision is recorded")
+    approach, scenario = project.method.get("approach"), project.method.get("scenario")
+    if not approach or not (scenario or project.method.get("add_modules")):
+        raise Invalid("set method.approach and method.scenario in customization.yml first"
+                      " (add_modules instead of scenario for a custom one)")
+    project.person(args.by)
+    check_date(args.released_on)
+    baseline = {"phase": PHASES["initiation"][1][approach], "approach": approach,
+                **({"scenario": scenario} if scenario else {}),
+                "released_by": args.released_by, "released_on": args.released_on,
+                "evidence": args.evidence, "recorded_by": args.by,
+                "recorded_on": date.today().isoformat()}
+    gaps = project.initiation_gaps()
+    print_findings([], project.role_findings())
+    for text in (t for block in gaps.values() for t in block):
+        print(f"  gap     {text}")
+    if gaps and not args.gaps_reason:
+        print(f"{'dry run, nothing changed: would need' if args.dry_run else 'nothing recorded: needs'}"
+              f" --gaps-reason for {len(gaps)} document(s)")
+        return 0 if args.dry_run else 1
+    if gaps:
+        baseline["gaps"] = {"documents": list(gaps), "reason": args.gaps_reason}
+    project.state["baseline"] = baseline
+    return finish(project, args, f"taken over; current phase: {baseline['phase']}")
+
+
 def cmd_decide(args):
     project = Project(args.dir)
     project.require("task", args.task)
@@ -496,6 +578,13 @@ def main():
     p.add_argument("--by", help="person who approved the document")
     p.add_argument("--date", default=today)
     p.set_defaults(run=cmd_document)
+    p = sub.add_parser("adopt", parents=[writes], help="take over a project after its initiation")
+    p.add_argument("--released-by", required=True, help="who decided the execution release")
+    p.add_argument("--released-on", required=True, help="YYYY-MM-DD")
+    p.add_argument("--evidence", required=True, help="signed execution order, minutes or similar")
+    p.add_argument("--by", required=True, help="person who records the takeover and accepts its gaps")
+    p.add_argument("--gaps-reason", help="why initiation documents are missing")
+    p.set_defaults(run=cmd_adopt)
     p = sub.add_parser("decide", parents=[writes])
     p.add_argument("task")
     p.add_argument("--result", choices=("approved", "rejected"), default="approved")

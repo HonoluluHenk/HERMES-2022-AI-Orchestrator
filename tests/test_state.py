@@ -96,6 +96,11 @@ class StateTest(unittest.TestCase):
         self.assertEqual(override["reason"], "urgent")
         self.assertEqual(len(override["findings"]), 2)
 
+    def test_execution_needs_a_decided_approach(self):
+        self.start()
+        self.fails(2, "next steps must be decided first",
+                   *self.decide(state.EXECUTION, ANNA, "--override-by", ANNA, "--override-reason", "x"))
+
     def test_rejection_keeps_phase(self):
         self.roles()
         self.ok(*self.decide(state.INITIATION, ANNA, "--result", "rejected"))
@@ -160,10 +165,65 @@ class StateTest(unittest.TestCase):
         self.roles()
         self.assertIn("missing: Board (board)", self.ok("status"))
 
-    def walk(self, approach, scenario):
-        """Run a whole project, writing exactly the documents the findings ask for."""
-        self.start()
+    def adopt(self, *extra):
+        return ("adopt", "--released-by", "Former Sponsor", "--released-on", "2026-11-02",
+                "--evidence", "execution-order.pdf", "--by", BEAT, *extra)
+
+    def configure(self, approach, scenario):
         (self.dir / "customization.yml").write_text(CONFIG % (approach, scenario), encoding="utf-8")
+
+    def test_adopt_needs_approach_and_person(self):
+        self.roles()
+        self.fails(2, "set method.approach", *self.adopt())
+        self.configure("agile", "it-development")
+        self.fails(2, "holds no role", *self.adopt()[:-1], "Nobody")
+        self.fails(1, "needs --gaps-reason", *self.adopt())
+        self.assertIn("would need", self.ok(*self.adopt("--dry-run")))
+        self.assertEqual(self.project().phase(), None)
+
+    def test_adopt_records_gaps_until_closed(self):
+        self.roles()
+        self.configure("agile", "it-development")
+        self.ok(*self.adopt("--gaps-reason", "not written at the time"))
+        self.assertEqual(self.project().phase(), "execution")
+        out = self.ok("status")
+        self.assertIn("gap     missing: Study (study)", out)
+        self.doc("study")
+        self.assertNotIn("(study)", "".join(self.project().open_gaps()))
+        self.fails(2, "before any decision", *self.adopt())
+        self.fails(2, "cannot be taken now", *self.decide(state.NEXT_STEPS, BEAT))
+        self.fails(2, "before the latest", *self.decide("decide-on-isdp-concept", BEAT, "--date", "2026-10-01"))
+
+    def test_adopt_with_external_documents(self):
+        self.roles()
+        self.configure("traditional", "it-adaptation")
+        for item in self.project().initiation_gaps():
+            (self.dir / f"{item}.docx").write_bytes(b"PK\x03\x04\xff\xfe")
+            out = self.ok("document", item, "--file", f"{item}.docx", "--status", "approved", "--by", ANNA)
+            self.assertIn("content not checked", out)
+        self.ok(*self.adopt())
+        self.assertNotIn("gaps", self.project().baseline)
+        (self.dir / "study.docx").write_bytes(b"PK changed")
+        self.assertIn("changed after approval", self.project().document_findings("study", True)[0][0])
+
+    def test_adopted_projects_reach_closure(self):
+        for approach, expected in (("agile", ["execution", "closure", "closed"]),
+                                   ("traditional", ["concept", "implementation", "deployment", "closure", "closed"])):
+            with self.subTest(approach):
+                (self.dir / "state.yml").unlink()
+                self.ok("init")
+                self.roles()
+                self.configure(approach, "it-development")
+                self.ok(*self.adopt("--gaps-reason", "x"))
+                self.assertEqual(self.finish_project(), expected)
+
+    def walk(self, approach, scenario):
+        self.start()
+        self.configure(approach, scenario)
+        return self.finish_project()
+
+    def finish_project(self):
+        """Run the project to its end, writing exactly the documents the findings ask for."""
         phases = []
         for _ in range(60):
             project = self.project()
@@ -195,7 +255,7 @@ class StateTest(unittest.TestCase):
             self.doc(item)
         self.ok(*self.decide(state.NEXT_STEPS, BEAT))
         config.write_text(CONFIG % ("traditional", "it-development"), encoding="utf-8")
-        self.assertIn("differs from the decision on next steps", self.ok("status"))
+        self.assertIn("differs from what was decided", self.ok("status"))
 
 
 if __name__ == "__main__":

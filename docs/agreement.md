@@ -59,6 +59,14 @@ Customization may add and tighten. It cannot silently remove a HERMES minimum: t
 - A named person can override a block, with a reason that goes into the decision log.
 - `--dry-run` reports the same findings, changes nothing and never blocks.
 
+## Taking over a project after initiation
+
+- For projects whose initiation was done elsewhere. `state.py adopt` starts tracking in execution (agile) or concept (traditional).
+- It needs the execution release with person, date and evidence. Approach and scenario come from `customization.yml`.
+- Missing initiation documents need one reason from a named person and stay visible in `status` until they are closed. Checklists of past decisions are not asked for.
+- Existing Word and PDF files can be registered. Changes to them are detected; their content is not checked.
+- Takeover in later phases is not supported yet. The `baseline` section in `state.yml` already names the starting phase, so it can be added without a new format.
+
 ## Decisions
 
 - The AI may decide reversible matters inside a document, such as structure. It marks them "(decided by AI)", and its proposals "(recommended by AI)", translated into the document's language.

@@ -7,6 +7,34 @@
   "additionalProperties": false,
   "properties": {
     "format_version": {"const": 1},
+    "baseline": {
+      "type": "object",
+      "description": "Present if the project was taken over after its initiation phase was done elsewhere.",
+      "required": ["phase", "approach", "released_by", "released_on", "evidence", "recorded_by", "recorded_on"],
+      "additionalProperties": false,
+      "properties": {
+        "phase": {"enum": ["concept", "execution"], "description": "Phase in which tracking starts."},
+        "approach": {"enum": ["traditional", "agile"]},
+        "scenario": {"$ref": "#/$defs/id"},
+        "released_by": {"$ref": "#/$defs/text", "description": "Who decided the execution release. May no longer hold a role."},
+        "released_on": {"$ref": "#/$defs/date"},
+        "evidence": {"$ref": "#/$defs/text"},
+        "recorded_by": {"$ref": "#/$defs/text"},
+        "recorded_on": {"$ref": "#/$defs/date"},
+        "gaps": {
+          "type": "object",
+          "required": ["documents", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "documents": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+            "reason": {"$ref": "#/$defs/text"}
+          }
+        }
+      },
+      "if": {"properties": {"approach": {"const": "agile"}}},
+      "then": {"properties": {"phase": {"const": "execution"}}},
+      "else": {"properties": {"phase": {"const": "concept"}}}
+    },
     "roles": {
       "type": "object",
       "description": "Names per HERMES role id.",
