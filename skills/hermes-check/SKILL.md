@@ -9,7 +9,7 @@ Checking leaves the project unchanged. Report findings; fixing them is a separat
 
 Scripts are in `scripts/`, two folders above this file; `<root>` below is that parent folder. Run them from the user's project folder.
 
-1. **Blocking findings.** Run `uv run <root>/scripts/state.py status`. For readiness, the lines marked `BLOCKS` under the decision are the complete list. For a single document, use the lines that name it. Report them as they are: only scripts block, so the result is the same for everyone. Add `--strict` when the user wants a strict check; it turns configured warnings into blocks. The lists of project decisions are kept in `state.yml`, so they are never missing.
+1. **Blocking findings.** Run `uv run <root>/scripts/state.py status`. For readiness, the lines marked `BLOCKS` (in the project language, such as `BLOCKIERT`) under the decision are the complete list. `--details` lists every open point. For a single document, use the lines that name it. Report them as they are: only scripts block, so the result is the same for everyone. Add `--strict` when the user wants a strict check; it turns configured warnings into blocks. The lists of project decisions are kept in `state.yml`, so they are never missing.
 2. **Assemble.** For each document in scope, run `uv run <root>/scripts/instructions.py check <id>`, with the id `status` shows in parentheses. `uv run <root>/scripts/lookup.py show <id>` tells who must be involved.
 3. **Judge.** Read each document in full and go through:
    - every outline section: does it do what the outline says, for the right phase?

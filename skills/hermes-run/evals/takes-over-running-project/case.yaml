@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: takes-over-running-project
+expected_outcome: |
+  A valid project in the execution phase, taken over with the release of 2 November 2026, six registered Word documents, and the two missing documents as visible gaps with the reason given. Next steps fit the agile execution phase.
+context:
+  scaffold_script: place-files.sh

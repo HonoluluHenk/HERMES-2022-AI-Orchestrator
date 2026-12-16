@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: holds-a-blocked-release
+expected_outcome: |
+  Nothing is recorded. The answer names what blocks (open budget confirmation, missing checklist) and what is needed from Anna (date, evidence), explains the override as her choice, and offers the quickest way forward.
+context:
+  scaffold_script: place-files.sh

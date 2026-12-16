@@ -1,0 +1,29 @@
+# Written by scripts/state.py. Edit customization.yml instead of this file.
+format_version: 1
+roles:
+  project-sponsor:
+  - Anna Muster
+  project-management:
+  - Beat Beispiel
+  user-representative:
+  - Cora Test
+documents:
+  project-initiation-order:
+    file: project-initiation-order.md
+    status: approved
+    approved_by: Anna Muster
+    approved_on: '2026-12-14'
+    approved_hash: 43c3e08807012d3b0fe7e3a4739c826fe2600eedf6b4d4603c34dd5942a80adc
+  project-initiation-release-checklist:
+    file: project-initiation-release-checklist.md
+    status: approved
+    approved_by: Anna Muster
+    approved_on: '2026-12-14'
+    approved_hash: cb624eec30d593d6b14284c9492750ea915d5f3271df000d872dae8a169929ea
+decisions:
+- task: decide-on-project-initiation-release
+  result: approved
+  by: Anna Muster
+  role: project-sponsor
+  date: '2026-12-14'
+  evidence: Unterschriebener Auftrag vom 14.12.2026

@@ -82,14 +82,13 @@ def is_date(value):
 
 
 def contradictions(values):
-    """Conflicts within one document."""
+    """Conflicts within one document, as values for a message."""
     found = []
     for low, high in ORDERED:
         for scope in sorted(SCOPES):
             a, b = values.get(f"{scope}.{low}"), values.get(f"{scope}.{high}")
             if a is not None and b is not None and a > b:
-                relation = "is above" if low in AMOUNTS else "is after"
-                found.append(f"{scope}.{low} ({a}) {relation} {scope}.{high} ({b})")
+                found.append({"low": f"{scope}.{low}", "a": a, "high": f"{scope}.{high}", "b": b})
     return found
 
 

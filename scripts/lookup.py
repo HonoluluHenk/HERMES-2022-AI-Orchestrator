@@ -7,11 +7,12 @@
     python scripts/lookup.py phase concept --modules it-system,tests
     python scripts/lookup.py check                  # integrity of index, briefs and glossary
 
-Add --lang de|fr|it|en for names and links (default en), --json for raw data.
+Add --lang de|fr|it|en for names and links (default: the project's language, else en), --json for raw data.
 """
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -21,6 +22,12 @@ MAX_BRIEF_WORDS = 25
 
 def load(name):
     return json.loads((DATA / name).read_text(encoding="utf-8"))
+
+
+KINDS = {"scenario": ("scenario", "scenarios", "szenario", "szenarien", "scénario", "scénarios", "scenari"),
+         "module": ("module", "modules", "modul", "modulo", "moduli"),
+         "role": ("role", "roles", "rolle", "rollen", "rôle", "rôles", "ruolo", "ruoli"),
+         "phase": ("phase", "phases", "phasen", "fase", "fasi")}
 
 
 class Index:
@@ -46,6 +53,7 @@ class Index:
     def search(self, query):
         q = query.strip().lower()
         hits = self.find(query)
+        hits += [k for k in self.entries if q in KINDS.get(k.split("/")[0], ())]  # "scenarios": all of them
         hits += [k for k, e in self.entries.items()
                  if any(q in t.lower() for t in (*e["names"].values(), self.briefs.get(k, "")))]
         return list(dict.fromkeys(hits))
@@ -114,9 +122,19 @@ def check(ix):
     return found
 
 
+def project_language():
+    """Language of the project in the current folder; a light look that needs no YAML library."""
+    try:
+        text = Path("docs/hermes/customization.yml").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return "en"
+    match = re.search(r"""^\s+language:\s*["']?(de|fr|it|en)\b""", text, re.M)
+    return match[1] if match else "en"
+
+
 def main():
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--lang", choices=("de", "fr", "it", "en"), default="en")
+    common.add_argument("--lang", choices=("de", "fr", "it", "en"), default=project_language())
     common.add_argument("--json", action="store_true")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)

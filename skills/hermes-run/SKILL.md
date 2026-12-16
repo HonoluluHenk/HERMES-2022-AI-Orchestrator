@@ -15,12 +15,14 @@ Run `uv run <root>/scripts/state.py status`, then `instructions.py run <phase>` 
 ## Start a project
 1. Find out which case applies, and ask only if the request leaves it open: the initiation phase lies ahead, or it was already done elsewhere. For the second, follow **Take over**.
 2. `state.py init`. Create `customization.yml` with `format_version: 1`, the project name (a working title is fine; say so) and language. Leave scenario and approach empty: the project manager decides them in *decide on next steps*, based on the study. Note a preference the user already has in `context`.
-3. Ask who holds the project sponsor, project management and user representative roles, and record the names given: `state.py role <role-id> "<name>"`. Unfilled roles stay open and block the release. `method/guides/roles.md` says who may hold several roles.
+3. Ask who holds the three minimum roles (`project-sponsor`, `project-management`, `user-representative`), and record the names given: `state.py role <role-id> "<name>"`. Unfilled roles stay open and block the release. `method/guides/roles.md` says who may hold several roles.
 4. Validate with `uv run <root>/scripts/validate.py docs/hermes/customization.yml`, then continue with **What is next**.
 
 ## Take over
-1. `state.py init`, then `customization.yml` with the approach and scenario that were decided. Record the roles.
-2. Register existing documents, Word and PDF included: `state.py document <id> --file <path> --status approved --by "<name>"`. The person confirms that this is the approved version.
+1. `state.py init`, then `customization.yml` with the approach and scenario that were decided (`lookup.py search scenario` lists the ids). Record the roles before the documents: only people with a role can approve or confirm.
+2. Register existing documents, Word and PDF included. Who approved a document, and when, must come from the user or from the document itself:
+   - both known: `state.py document <id> --file <path> --status approved --by "<approver>" --date <YYYY-MM-DD>`
+   - otherwise: `state.py document <id> --file <path> --status existing --by "<name>"`, with the person who tells you that the document is valid. This records a confirmation, not an approval, and is enough for the takeover.
 3. Preview with `state.py adopt … --dry-run` and show the gaps. Record the takeover once a person has given the execution release (who, when, evidence) and a reason for the gaps.
 
 ## Tailor
@@ -29,6 +31,6 @@ Edit `customization.yml`. `examples/customization.yml` two folders up shows ever
 ## Record a decision or approval
 The record is an audit trail, so each fact in it comes from a person in this conversation or from a document they point to: who decided, when, and the evidence.
 
-1. Preview: `state.py decide <decision-id> --by "<name>" --date <YYYY-MM-DD> --evidence "<link or file>" --dry-run`. For a document: `state.py document <id> --status approved --by "<name>" --dry-run`.
-2. If it would be blocked, show the findings and offer to resolve them. An override is the responsible person's choice; record it with their name and their own reason.
+1. Preview: `state.py decide <decision-id> --by "<name>" --date <YYYY-MM-DD> --evidence "<link or file>" --dry-run`. For a document: `state.py document <id> --status approved --by "<name>" --date <YYYY-MM-DD> --dry-run`. Leave out a date or evidence you do not have yet: the preview names it, and the real run requires it.
+2. If it would be blocked, show the findings and offer to resolve them, in this order: close open points, then approve the documents, then decide. A change after approval would need a new approval. An override is the responsible person's choice; record it with their name and their own reason.
 3. Run it without `--dry-run`, then show the new status.

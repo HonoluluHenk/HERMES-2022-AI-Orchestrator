@@ -29,7 +29,7 @@ Everything is in your project's `docs/hermes/`: Markdown documents, `state.yml` 
 
 ## Status
 
-Early version. Document outlines exist for the project initiation order and its release checklist. Word export and import are not built yet. See [the agreement](docs/agreement.md) for scope and decisions.
+Early version. Document outlines exist for the project initiation order, its release checklist and the study. Word export and import are not built yet. See [the agreement](docs/agreement.md) for scope and decisions.
 
 ## Development
 

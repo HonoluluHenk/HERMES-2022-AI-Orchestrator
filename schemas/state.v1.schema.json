@@ -51,13 +51,20 @@
         "additionalProperties": false,
         "properties": {
           "file": {"$ref": "#/$defs/text", "description": "Relative to the state file."},
-          "status": {"enum": ["in-progress", "in-review", "approved"]},
+          "status": {"enum": ["in-progress", "in-review", "approved", "existing"], "description": "'existing': valid before the project was taken over; who approved it is not recorded."},
           "approved_by": {"$ref": "#/$defs/text"},
           "approved_on": {"$ref": "#/$defs/date"},
-          "approved_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Detects changes after approval."}
+          "approved_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Detects changes after approval."},
+          "confirmed_by": {"$ref": "#/$defs/text", "description": "Who confirmed an existing document as the valid version."},
+          "confirmed_on": {"$ref": "#/$defs/date"},
+          "confirmed_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
         },
-        "if": {"properties": {"status": {"const": "approved"}}},
-        "then": {"required": ["approved_by", "approved_on", "approved_hash"]}
+        "allOf": [
+          {"if": {"properties": {"status": {"const": "approved"}}},
+           "then": {"required": ["approved_by", "approved_on", "approved_hash"]}},
+          {"if": {"properties": {"status": {"const": "existing"}}},
+           "then": {"required": ["confirmed_by", "confirmed_on", "confirmed_hash"]}}
+        ]
       }
     },
     "decisions": {

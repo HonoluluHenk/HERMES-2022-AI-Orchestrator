@@ -9,6 +9,6 @@ Goal: deliver the chosen option in usable increments. Replaces concept, implemen
 5. Per release: preliminary acceptance, deployment measures, launch, acceptance, *release report*. The sponsor's **decision on release** is optional; the project management plan states whether it applies.
 6. The sponsor decides **closure phase release**.
 
-Watch for: skipping minimum documents "because we are agile"; change requests, which belong to the traditional approach; no statement in the plan on whether release decisions apply.
+Watch for: skipping minimum documents "because we are agile"; change requests for ordinary backlog changes, when only a change to the objectives, budget or end date of the whole project needs one; no statement in the plan on whether release decisions apply.
 
 Tasks and roles: `lookup.py phase execution --modules <active modules>`. Source: [execution](https://www.hermes.admin.ch/en/project-management/phases/execution.html)

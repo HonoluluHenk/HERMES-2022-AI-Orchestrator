@@ -1,9 +1,11 @@
 """Run: uv run --with pyyaml --with jsonschema python -m unittest discover tests"""
 import contextlib
 import io
+import re
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -11,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import state  # noqa: E402
 
+TODAY = date.today().isoformat()
 ANNA, BEAT = "Anna Muster", "Beat Beispiel"
 CONFIG = "format_version: 1\nmethod: {approach: %s, scenario: %s}\n"
 
@@ -49,10 +52,10 @@ class StateTest(unittest.TestCase):
 
     def doc(self, item, text="# Title\n\nText.\n", status="approved"):
         (self.dir / f"{item}.md").write_text(text, encoding="utf-8")
-        return self.ok("document", item, "--status", status, *(["--by", ANNA] if status == "approved" else []))
+        return self.ok("document", item, "--status", status, *(["--by", ANNA, "--date", TODAY] if status == "approved" else []))
 
     def decide(self, task, by, *extra):
-        return ("decide", task, "--by", by, "--evidence", "minutes.md", *extra)
+        return ("decide", task, "--by", by, "--evidence", "minutes.md", "--date", TODAY, *extra)
 
     def project(self):
         return state.Project(self.dir)
@@ -155,8 +158,8 @@ class StateTest(unittest.TestCase):
         self.figures_doc(order, cost_chf=28000, cost_ceiling_chf=25000, last_delivery="2027-05-14", end="2027-04-30")
         block, warn = find()
         self.assertEqual((len(block), len(warn)), (2, 0))
-        self.assertIn("cost_chf (28000) is above", block[0])
-        self.assertIn("last_delivery (2027-05-14) is after", block[1])
+        self.assertIn("cost_chf (28000) is above or after", block[0])
+        self.assertIn("last_delivery (2027-05-14) is above or after", block[1])
         self.figures_doc(order, cost_chf=25000, cost_ceiling_chf=25000, end="2027-04-30")
         self.assertEqual(find(), ([], []))
         self.figures_doc("execution-order", cost_chf=26000)
@@ -199,8 +202,9 @@ class StateTest(unittest.TestCase):
     def test_only_people_approve(self):
         self.roles()
         (self.dir / "study.md").write_text("x", encoding="utf-8")
-        self.fails(2, "only a person", "document", "study", "--status", "approved")
-        self.fails(2, "holds no role", "document", "study", "--status", "approved", "--by", "AI")
+        self.fails(2, "needs --by and --date", "document", "study", "--status", "approved")
+        self.fails(2, "needs --date", "document", "study", "--status", "approved", "--by", ANNA)
+        self.fails(2, "holds no role", "document", "study", "--status", "approved", "--by", "AI", "--date", TODAY)
 
     def test_decision_order(self):
         project = self.project()
@@ -264,12 +268,57 @@ class StateTest(unittest.TestCase):
         self.configure("traditional", "it-adaptation")
         for item in self.project().initiation_gaps():
             (self.dir / f"{item}.docx").write_bytes(b"PK\x03\x04\xff\xfe")
-            out = self.ok("document", item, "--file", f"{item}.docx", "--status", "approved", "--by", ANNA)
+            out = self.ok("document", item, "--file", f"{item}.docx", "--status", "existing", "--by", BEAT)
             self.assertIn("content not checked", out)
         self.ok(*self.adopt())
         self.assertNotIn("gaps", self.project().baseline)
+        study = self.project().state["documents"]["study"]
+        self.assertEqual((study["confirmed_by"], study["confirmed_on"]), (BEAT, TODAY))
+        self.assertNotIn("approved_by", study)
         (self.dir / "study.docx").write_bytes(b"PK changed")
-        self.assertIn("changed after approval", self.project().document_findings("study", True)[0][0])
+        self.assertIn("changed after it was confirmed", self.project().document_findings("study", True)[0][0])
+
+    def test_existing_is_no_approval(self):
+        self.roles()
+        (self.dir / "study.md").write_text("# A\n\nText\n", encoding="utf-8")
+        self.fails(2, "needs --by", "document", "study", "--status", "existing")
+        self.fails(2, "takes no --date", "document", "study", "--status", "existing", "--by", BEAT, "--date", TODAY)
+        for item in ("project-initiation-order", "project-initiation-release-checklist"):
+            (self.dir / f"{item}.md").write_text("# A\n\nText\n", encoding="utf-8")
+            self.ok("document", item, "--status", "existing", "--by", BEAT)
+        self.fails(1, "only confirmed as existing", *self.decide(state.INITIATION, ANNA))
+        for item in ("project-initiation-order", "project-initiation-release-checklist"):
+            self.doc(item)
+        self.ok(*self.decide(state.INITIATION, ANNA))
+        self.fails(2, "before the takeover", "document", "study", "--status", "existing", "--by", BEAT)
+
+    def test_decision_preview_without_evidence(self):
+        self.roles()
+        bare = ("decide", state.INITIATION, "--by", ANNA)
+        self.fails(2, "needs --date and --evidence", *bare)
+        out = self.ok(*bare, "--dry-run")
+        self.assertIn("still needed to record it: --date, --evidence", out)
+        self.assertIn("would be blocked", out)
+
+    def test_project_language(self):
+        for lang, expected in (("de", "BLOCKIERT fehlt: Projektinitialisierungsauftrag"), ("fr", "BLOQUE  manque :"),
+                               ("it", "BLOCCA  manca:"), ("en", "BLOCKS  missing:")):
+            (self.dir / "customization.yml").write_text(
+                f"format_version: 1\nproject: {{language: {lang}}}\n", encoding="utf-8")
+            self.assertIn(expected, self.ok("status"))
+
+    def test_messages_are_complete(self):
+        names = lambda text: sorted(re.findall(r"{(\w+)}", text))
+        for key, texts in state.messages.TEXTS.items():
+            self.assertEqual(len(texts), 4, key)
+            self.assertTrue(all(names(t) == names(texts[0]) for t in texts), key)
+
+    def test_open_points_are_counted(self):
+        self.roles()
+        text = "# A\n\n" + "\n".join(f"[OFFEN: P{i}]" for i in (1, 2, 3, 4, 4))
+        self.assertIn("4 open point(s)", self.doc("project-initiation-order", text, "in-review"))
+        self.assertNotIn("P4", self.ok("status"))
+        self.assertIn("P4", self.ok("status", "--details"))
 
     def test_adopted_projects_reach_closure(self):
         for approach, expected in (("agile", ["execution", "closure", "closed"]),

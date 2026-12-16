@@ -16,7 +16,7 @@ Scripts are in `scripts/`, two folders above this file; `<root>` below is that p
    version: "0.1"
    date: YYYY-MM-DD
    author: <the project manager, unless told otherwise>
-   classification: <from the user, or an open point>
+   classification: "<from the user, or an open point; keep the quotes>"
    figures:
      initiation:            # phase the figures belong to, or: project
        cost_chf: 28000

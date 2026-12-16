@@ -1,0 +1,14 @@
+# Written by scripts/state.py. Edit customization.yml instead of this file.
+format_version: 1
+roles:
+  project-sponsor:
+  - Anna Muster
+  project-management:
+  - Beat Beispiel
+  user-representative:
+  - Cora Test
+documents:
+  project-initiation-order:
+    file: project-initiation-order.md
+    status: in-review
+decisions: []

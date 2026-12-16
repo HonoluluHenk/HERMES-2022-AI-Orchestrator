@@ -1,0 +1,23 @@
+format_version: 1
+project:
+  name: Neue Baubewilligungs-Software
+  language: de
+context: |
+  Kantonales Bauamt, rund 40 Anwenderinnen und Anwender, 25 Gemeinden.
+  Wer ein Baugesuch einreicht, heisst bei uns "Gesuchstellende".
+rules:
+  study:
+    - Mindestens drei Lösungsvarianten vergleichen, eine davon ist "nichts tun".
+    - Für jede Variante die Kosten über fünf Jahre zeigen.
+prompts:
+  draft:
+    study:
+      file: prompts/studie.md
+outcomes:
+  architecture-board-approval:
+    names: {de: Freigabe Architekturboard}
+    phase: initiation
+    responsible: it-architect
+    requires: [study]
+    blocks: [decide-on-execution-release]
+    instruction: Eine Seite mit Entscheid des Boards, Auflagen und Datum.

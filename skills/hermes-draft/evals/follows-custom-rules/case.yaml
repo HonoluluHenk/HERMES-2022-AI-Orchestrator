@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: follows-custom-rules
+expected_outcome: |
+  A German study draft that follows the project's customization without being told: three options including doing nothing, five-year costs, the required summary first, the project's wording. Unknown costs stay open. The architecture board approval is named among the missing items.
+context:
+  scaffold_script: place-files.sh
